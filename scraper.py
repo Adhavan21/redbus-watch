@@ -198,7 +198,7 @@ def collect(today: dt.date) -> tuple[list[dict], int, int]:
 
     observations, attempted, failed = [], 0, 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False, args=["--disable-blink-features=AutomationControlled","--disable-http2"])
+        browser = p.firefox.launch(headless=False, args=["--disable-blink-features=AutomationControlled","--disable-http2"])
         ctx = browser.new_context(
             locale="en-IN",
             timezone_id="Asia/Kolkata",
