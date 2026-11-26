@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent
 STATE_FILE = ROOT / "state" / "state.json"
 DEBUG_DIR = ROOT / "debug"
 
-WEEKS_AHEAD = int(os.getenv("WEEKS_AHEAD", "4"))  # how many upcoming Fridays/Sundays
+WEEKS_AHEAD = int(os.getenv("WEEKS_AHEAD", "1"))  # how many upcoming Fridays/Sundays
 TOP_N = 3
 WINDOW_START = dt.time(18, 30)
 WINDOW_END = dt.time(23, 59)
@@ -198,7 +198,7 @@ def collect(today: dt.date) -> tuple[list[dict], int, int]:
 
     observations, attempted, failed = [], 0, 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--disable-blink-features=AutomationControlled"])
+        browser = p.chromium.launch(headless=False, args=["--disable-blink-features=AutomationControlled"])
         ctx = browser.new_context(
             locale="en-IN",
             timezone_id="Asia/Kolkata",
@@ -239,7 +239,7 @@ def send_telegram(text: str) -> bool:
     for i in range(0, len(text), 4000):
         r = requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat, "text": text[i:i + 4000], "disable_web_page_preview": True},
+            json={"chat_id": chat, "text": 'Hello' + text[i:i + 4000], "disable_web_page_preview": True},
             timeout=30,
         )
         r.raise_for_status()
