@@ -21,6 +21,10 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 IST = ZoneInfo("Asia/Kolkata")
 ROOT = Path(__file__).resolve().parent
 STATE_FILE = ROOT / "state" / "state.json"
@@ -28,8 +32,8 @@ DEBUG_DIR = ROOT / "debug"
 
 WEEKS_AHEAD = int(os.getenv("WEEKS_AHEAD", "1"))  # how many upcoming Fridays/Sundays
 TOP_N = 3
-WINDOW_START = dt.time(18, 30)
-WINDOW_END = dt.time(23, 59)
+WINDOW_START = {4: dt.time(18, 30), 6: dt.time(16, 00)}  # Friday and Sunday
+WINDOW_END = {4: dt.time(23, 59), 6: dt.time(23, 59)}
 
 # `{d}` is replaced with the travel date, e.g. 27-Nov-2026
 ROUTES = [
@@ -56,7 +60,7 @@ ROUTES = [
 ]
 
 # Redbus uses hashed CSS class suffixes, so match on prefixes only.
-CARD_SELECTOR = '[class*="tupleWrapper"]'
+CARD_SELECTOR = 'ul[data-autoid="exact"] [class*="tupleWrapper"]'#'[class*="tupleWrapper"]
 FARE_SELECTOR = '[class*="finalFare"]'
 NAME_SELECTOR = '[class*="travelsName"]'
 
@@ -87,9 +91,9 @@ def parse_card(card_text: str, fare_text: str = "", name_text: str = "") -> dict
     return {"operator": name, "departure": dep.strftime("%H:%M"), "price": price}
 
 
-def in_window(hhmm: str) -> bool:
+def in_window(hhmm: str,weekday: int) -> bool:
     h, m = map(int, hhmm.split(":"))
-    return WINDOW_START <= dt.time(h, m) <= WINDOW_END
+    return WINDOW_START[weekday] <= dt.time(h, m) <= WINDOW_END[weekday]
 
 
 def top_cheapest(buses: list[dict], n: int = TOP_N) -> list[dict]:
@@ -150,6 +154,14 @@ def build_message(drops, baselines) -> str | None:
 
 
 # ------------------------------------------------------------------- scraping
+def smooth_scroll(page, total_distance=6000, step=500, delay_ms=300):
+    scrolled = 0
+    while scrolled < total_distance:
+        current_step = min(step, total_distance - scrolled)
+        page.mouse.wheel(0, current_step)
+        scrolled += current_step
+        page.wait_for_timeout(delay_ms)
+
 def scrape_page(page, url: str, tag: str) -> list[dict]:
     page.goto(url, wait_until="domcontentloaded", timeout=60_000)
     try:
@@ -168,7 +180,8 @@ def scrape_page(page, url: str, tag: str) -> list[dict]:
         if count == last:
             break
         last = count
-        page.mouse.wheel(0, 6000)
+        #page.mouse.wheel(0, 6000)
+        smooth_scroll(page)
         page.wait_for_timeout(1200)
 
     buses = []
@@ -198,7 +211,7 @@ def collect(today: dt.date) -> tuple[list[dict], int, int]:
 
     observations, attempted, failed = [], 0, 0
     with sync_playwright() as p:
-        browser = p.firefox.launch(headless=False, args=["--disable-blink-features=AutomationControlled","--disable-http2"])
+        browser = p.chromium.launch(headless=False, args=["--disable-blink-features=AutomationControlled","--disable-http2"])
         ctx = browser.new_context(
             locale="en-IN",
             timezone_id="Asia/Kolkata",
@@ -217,7 +230,7 @@ def collect(today: dt.date) -> tuple[list[dict], int, int]:
                 attempted += 1
                 try:
                     buses = scrape_page(page, url, f"{route['key']}_{ds}")
-                    window = [b for b in buses if in_window(b["departure"])]
+                    window = [b for b in buses if in_window(b["departure"],route["weekday"])]
                     top = top_cheapest(window)
                     print(f"[ok] {route['label']} {ds}: {len(buses)} buses, "
                           f"{len(window)} in window, cheapest={top[0]['price'] if top else '-'}")
