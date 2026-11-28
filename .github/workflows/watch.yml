@@ -2,15 +2,15 @@ name: redbus-price-watch
 
 on:
   schedule:
-    - cron: "0 */6 * * *"   # every 6 hours (UTC) = 05:30, 11:30, 17:30, 23:30 IST
-  workflow_dispatch:         # lets you run it manually from the Actions tab
+    - cron: "0 */6 * * *" # every 6 hours (UTC) = 05:30, 11:30, 17:30, 23:30 IST
+  workflow_dispatch: # lets you run it manually from the Actions tab
 
 concurrency:
   group: redbus-watch
   cancel-in-progress: false
 
 permissions:
-  contents: write            # needed to commit state/state.json back
+  contents: write # needed to commit state/state.json back
 
 jobs:
   watch:
@@ -25,10 +25,19 @@ jobs:
           cache: pip
 
       - run: pip install -r requirements.txt
-      - run: playwright install --with-deps chromium
+
+      # Real Google Chrome (not bundled Chromium) + a virtual display, because
+      # the script runs headed (headless=False) like it does on your machine.
+      - run: playwright install --with-deps chrome
+      - run: sudo apt-get install -y xvfb
 
       - name: Scrape and alert
         env:
+          BROWSER_CHANNEL: chrome
+          # optional: Indian proxy if redbus blocks GitHub's IPs (see notes)
+          PROXY_SERVER: ${{ secrets.PROXY_SERVER }}
+          PROXY_USER: ${{ secrets.PROXY_USER }}
+          PROXY_PASS: ${{ secrets.PROXY_PASS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           # optional email fallback
@@ -37,7 +46,7 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
-        run: python scraper.py
+        run: xvfb-run -a --server-args="-screen 0 1366x900x24" python scraper.py
 
       - name: Upload debug screenshots/HTML
         if: always()

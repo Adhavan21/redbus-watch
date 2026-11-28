@@ -211,7 +211,21 @@ def collect(today: dt.date) -> tuple[list[dict], int, int]:
 
     observations, attempted, failed = [], 0, 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False, args=["--disable-blink-features=AutomationControlled","--disable-http2"])
+        # On GitHub Actions: real Google Chrome (BROWSER_CHANNEL=chrome) running
+        # headed under xvfb, optionally through an Indian proxy (PROXY_SERVER).
+        launch_kwargs = {
+            "headless": False,
+            "args": ["--disable-blink-features=AutomationControlled", "--disable-http2"],
+        }
+        if os.getenv("BROWSER_CHANNEL"):
+            launch_kwargs["channel"] = os.environ["BROWSER_CHANNEL"]
+        if os.getenv("PROXY_SERVER"):
+            launch_kwargs["proxy"] = {
+                "server": os.environ["PROXY_SERVER"],
+                "username": os.getenv("PROXY_USER") or None,
+                "password": os.getenv("PROXY_PASS") or None,
+            }
+        browser = p.chromium.launch(**launch_kwargs)
         ctx = browser.new_context(
             locale="en-IN",
             timezone_id="Asia/Kolkata",
