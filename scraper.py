@@ -246,6 +246,11 @@ def collect(today: dt.date) -> tuple[list[dict], int, int]:
                     buses = scrape_page(page, url, f"{route['key']}_{ds}")
                     window = [b for b in buses if in_window(b["departure"],route["weekday"])]
                     top = top_cheapest(window)
+                    with open(f'{route['label']}_{d}.txt','w') as f :
+                        for buss in top :
+                            f.write(f'{buss['operator']} - {buss['departure']} - Rs.{buss['price']}\n')
+                        f.write(f'\nLast Updated : {dt.datetime.now(IST)}')
+
                     print(f"[ok] {route['label']} {ds}: {len(buses)} buses, "
                           f"{len(window)} in window, cheapest={top[0]['price'] if top else '-'}")
                     observations.append({"route_key": route["key"], "label": route["label"],
