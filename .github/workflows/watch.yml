@@ -2,7 +2,7 @@ name: redbus-price-watch
 
 on:
   schedule:
-    - cron: "0 */1 * * *" # every 6 hours (UTC) = 05:30, 11:30, 17:30, 23:30 IST
+    - cron: "17 * * * *" # Every hour at minute 17 (UTC)
   workflow_dispatch: # lets you run it manually from the Actions tab
 
 concurrency:
