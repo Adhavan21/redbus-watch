@@ -31,6 +31,14 @@ jobs:
       - run: playwright install --with-deps chrome
       - run: sudo apt-get install -y xvfb
 
+      - name: Check execution time
+        run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Scheduled cron: ${{ github.event.schedule }}"
+          echo "UTC time:"
+          date -u
+          echo "IST time:"
+          TZ=Asia/Kolkata date
       - name: Scrape and alert
         env:
           BROWSER_CHANNEL: chrome
