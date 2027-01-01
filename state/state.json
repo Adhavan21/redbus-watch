@@ -4,9 +4,9 @@
     "bus": "AVLT TRANS 22:35",
     "min": 579
   },
-  "siruseri-pondy|01-Jan-2027": {
-    "at": "2027-01-01T22:58+05:30",
-    "bus": "ALIF TRAVELS 23:25",
-    "min": 269
+  "siruseri-pondy|08-Jan-2027": {
+    "at": "2027-01-02T05:10+05:30",
+    "bus": "RATHIPATHI TRAVELS 23:00",
+    "min": 509
   }
 }
